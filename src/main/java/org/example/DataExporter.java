@@ -1,31 +1,49 @@
 package org.example;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.List;
 
 public class DataExporter {
-    private final InventoryRepository repo;
-    private final JsonSerializer serializer;
 
-    public DataExporter() {
-        // Hardwired concrete dependencies (no patterns)
-        this.repo = new InventoryRepository();
-        this.serializer = new JsonSerializer();
-    }
+    private final InventoryRepository repo = new InventoryRepository();
+    private final JsonSerializer serializer = new JsonSerializer();
 
+    /**
+     * Exports inventory to "exports/inventory.json" (relative to the working directory)
+     * and prints the absolute path. Works on Linux/Windows/macOS.
+     */
     public void export() {
-        // Non-portable: hardcoded Windows-style path & folder
-        String root = "C:\\exports"; // will look wrong on Linux/macOS
-        String file = root + "\\inventory.json";
-
         try {
-            Files.createDirectories(Paths.get(root)); // will create C:\exports on Windows only
-            String json = serializer.toJson(repo.getAll());
-            Files.write(Paths.get(file), json.getBytes(StandardCharsets.UTF_8),
-                    StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
-            System.out.println("Exported to " + file);
+            // 1) Gather data
+            List<Product> products = repo.getAll();
+
+            // 2) Serialize to JSON string (you already have this)
+            String json = serializer.toJson(products);
+
+            // 3) Resolve a portable path (no hardcoded C:\ or /)
+            Path outPath = Paths.get("exports", "inventory.json").toAbsolutePath();
+
+            // 4) Ensure parent folder exists
+            Path parent = outPath.getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
+
+            // 5) Write JSON text in UTF-8
+            Files.writeString(outPath, json, StandardCharsets.UTF_8);
+
+            // 6) Tell the user exactly where it went (OS-correct path)
+            System.out.println("Exported to " + outPath);
+
         } catch (IOException e) {
             System.err.println("Export failed: " + e.getMessage());
+            e.printStackTrace();
+            // Optional: non-zero exit to signal failure if you want
+            // System.exit(1);
         }
     }
 }

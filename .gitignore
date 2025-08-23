@@ -18,3 +18,7 @@ build/
 !mvnw.cmd
 !.mvn/wrapper/maven-wrapper.jar
 !.mvn/wrapper/maven-wrapper.properties
+
+# Ignore generated export files
+exports/
+*.json
